@@ -325,10 +325,10 @@ Game-MidProject/
 
 | No. | Name            | Contribution                |
 | --- | --------------- | --------------------------- |
-| 1   | San Chanthai    | Player controls and physics |
-| 2   | Y Lyheng        | Map and level design        |
-| 3   | Sopheap Souchhy | Map and level design        |
-| 4   | THAL Sotarith   | Game logic                  |
+| 1   | San Chanthai    | Player controls and physics lighting|
+| 2   | Y Lyheng        | Map and level design  (Half)     |
+| 3   | Sopheap Souchhy | Map and level design  (Half)     |
+| 4   | THAL Sotarith   | Game logic readMe file              |
 
 **Team Collaboration:** Git history reflects the contributions and commits made by individual team members.
 

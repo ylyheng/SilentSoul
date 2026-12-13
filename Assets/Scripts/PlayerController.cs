@@ -11,7 +11,7 @@ public class PlayerController : MonoBehaviour
     [SerializeField] private float sitSpeedMultiplier = 0.4f;   // speed scale while sitting (0.4 = 40%)
 
     [Header("Lab wiring (drag your objects here)")]
-    [SerializeField] private GameObject orbPrefab;      // TODO 5: used to spawn a bonus orb
+    [SerializeField] private GameObject orbPrefab;      
     [SerializeField] private Transform cameraTransform; // drag Main Camera here
     [SerializeField] private FirstPersonCamera fpCamera; // optional — auto-found from cameraTransform
 

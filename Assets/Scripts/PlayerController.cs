@@ -1,5 +1,3 @@
-using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
 
 public class PlayerController : MonoBehaviour
@@ -7,17 +5,24 @@ public class PlayerController : MonoBehaviour
     [Header("Movement")]
     [SerializeField] private float walkSpeed = 6f;
     [SerializeField] private float runSpeed = 11f;
+    [SerializeField] private float gravityScale = 3f;
     [SerializeField] private float acceleration = 30f;   // how fast we reach target speed
     [SerializeField] private float sitSpeedMultiplier = 0.4f;   // speed scale while sitting (0.4 = 40%)
 
+    [Header("Ground")]
+    [SerializeField] private LayerMask groundMask = ~0;
+    [SerializeField] private float maxSlope = 45f;
+    [SerializeField] private float snapDistance = 0.3f;
+
     [Header("Lab wiring (drag your objects here)")]
-    [SerializeField] private GameObject orbPrefab;      
+    [SerializeField] private GameObject orbPrefab;
     [SerializeField] private Transform cameraTransform; // drag Main Camera here
     [SerializeField] private FirstPersonCamera fpCamera; // optional — auto-found from cameraTransform
 
     [SerializeField] private GameManager gameManager;
 
     private Rigidbody rb;
+    private CapsuleCollider capsule;
     private float h;
     private float v;
 
@@ -28,6 +33,7 @@ public class PlayerController : MonoBehaviour
     void Awake()
     {
         rb = GetComponent<Rigidbody>();
+        capsule = GetComponent<CapsuleCollider>();
 
         // Fallback if you forget to drag the camera in
         if (cameraTransform == null && Camera.main != null)
@@ -80,9 +86,43 @@ public class PlayerController : MonoBehaviour
 
         currentSpeed = Mathf.MoveTowards(currentSpeed, targetSpeed, acceleration * Time.fixedDeltaTime);
 
-        // Preserve current vertical velocity (gravity / falling / jumping)
-        Vector3 vel = moveDir * currentSpeed;
-        vel.y = rb.linearVelocity.y;
+        Move(moveDir);
+    }
+
+    private void Move(Vector3 moveDir)
+    {
+        Bounds b = capsule.bounds;
+        float radius = b.extents.x;
+        float castRadius = radius * 0.9f;
+        float toBottomSphere = b.extents.y - radius;
+
+        bool grounded = Physics.SphereCast(b.center, castRadius, Vector3.down,
+                out RaycastHit hit, toBottomSphere + snapDistance,
+                groundMask, QueryTriggerInteraction.Ignore)
+            && Vector3.Angle(hit.normal, Vector3.up) <= maxSlope;
+
+        // No gravity on ground, so you don't slide down slopes
+        rb.useGravity = !grounded;
+
+        Vector3 vel;
+        if (grounded)
+        {
+            // Move along the slope
+            vel = Vector3.ProjectOnPlane(moveDir, hit.normal).normalized * currentSpeed;
+
+            // Pull down if there is a small gap under the feet
+            float gap = hit.distance - toBottomSphere - (radius - castRadius) / hit.normal.y;
+            if (gap > 0.01f) vel += Vector3.down * (gap / Time.fixedDeltaTime);
+        }
+        else
+        {
+            // In the air: keep vertical velocity so gravity works
+            vel = moveDir * currentSpeed;
+            vel.y = rb.linearVelocity.y;
+
+            // Extra gravity, only for this character
+            rb.AddForce(Physics.gravity * (gravityScale - 1f), ForceMode.Acceleration);
+        }
 
         rb.linearVelocity = vel;
     }

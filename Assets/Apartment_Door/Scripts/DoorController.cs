@@ -1,5 +1,6 @@
 ﻿using UnityEngine;
 using UnityEngine.UI;
+using TMPro;
 
 public class DoorController : MonoBehaviour
 {
@@ -13,6 +14,10 @@ public class DoorController : MonoBehaviour
 
     private Animation doorAnim;
     private BoxCollider doorCollider;           //To enable the player to go through the door if door is opened else block him
+
+    // Works with either TextMeshPro or the legacy UI Text (on the object or its children)
+    private TMP_Text promptTmp;
+    private Text promptLegacy;
 
     enum DoorState
     {
@@ -28,12 +33,23 @@ public class DoorController : MonoBehaviour
     /// </summary>
     private void Start()
     {
-        gotKey = false;
         doorOpened = false;                     //Is the door currently opened
         playerInZone = false;                   //Player not in zone
         doorState = DoorState.Closed;           //Starting state is door closed
 
-        txtToDisplay.SetActive(false);
+        if (txtToDisplay != null)
+        {
+            promptTmp = txtToDisplay.GetComponentInChildren<TMP_Text>(true);
+            promptLegacy = txtToDisplay.GetComponentInChildren<Text>(true);
+            txtToDisplay.SetActive(false);
+
+            if (promptTmp == null && promptLegacy == null)
+                Debug.LogError("DoorController: 'Txt To Display' has no TextMeshPro or Text component", this);
+        }
+        else
+        {
+            Debug.LogError("DoorController: assign 'Txt To Display'", this);
+        }
 
         doorAnim = transform.parent.gameObject.GetComponent<Animation>();
         doorCollider = transform.parent.gameObject.GetComponent<BoxCollider>();
@@ -46,16 +62,27 @@ public class DoorController : MonoBehaviour
         }
     }
 
+    private void SetPrompt(string message)
+    {
+        if (promptTmp != null) promptTmp.text = message;
+        else if (promptLegacy != null) promptLegacy.text = message;
+    }
+
+    private void ShowPrompt(bool show)
+    {
+        if (txtToDisplay != null) txtToDisplay.SetActive(show);
+    }
+
     private void OnTriggerEnter(Collider other)
     {
-        txtToDisplay.SetActive(true);
+        ShowPrompt(true);
         playerInZone = true;
     }
 
     private void OnTriggerExit(Collider other)
     {
         playerInZone = false;
-        txtToDisplay.SetActive(false);
+        ShowPrompt(false);
     }
 
     private void Update()
@@ -65,17 +92,17 @@ public class DoorController : MonoBehaviour
         {
             if (doorState == DoorState.Opened)
             {
-                txtToDisplay.GetComponent<Text>().text = "Press 'E' to Close";
+                SetPrompt("Press 'E' to Close");
                 doorCollider.enabled = false;
             }
             else if (doorState == DoorState.Closed || gotKey)
             {
-                txtToDisplay.GetComponent<Text>().text = "Press 'E' to Open";
+                SetPrompt("Press 'E' to Open");
                 doorCollider.enabled = true;
             }
             else if (doorState == DoorState.Jammed)
             {
-                txtToDisplay.GetComponent<Text>().text = "Needs Key";
+                SetPrompt("Needs Key");
                 doorCollider.enabled = true;
             }
         }

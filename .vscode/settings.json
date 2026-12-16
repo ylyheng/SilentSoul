@@ -67,5 +67,5 @@
         "*.sln": "*.csproj",
         "*.slnx": "*.csproj"
     },
-    "dotnet.defaultSolution": "finalGameProject.slnx"
+    "dotnet.defaultSolution": "SilentSoul.slnx"
 }

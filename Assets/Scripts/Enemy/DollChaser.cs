@@ -202,28 +202,38 @@ public class DollChaser : MonoBehaviour
     }
 
 
-    private void Chase()
+private void Chase()
+{
+    if (agent == null || !agent.isOnNavMesh)
     {
-        agent.isStopped = false;
-
-        NavMeshPath path = new NavMeshPath();
-
-        bool found = agent.CalculatePath(player.position, path);
-
-        if (!found || path.status != NavMeshPathStatus.PathComplete)
-        {
-            Debug.LogWarning(
-                "[Doll] Cannot find complete path! Status: " + path.status
-            );
-            return;
-        }
-        else
-        {
-            Debug.Log("Found path");
-        }
-
-        agent.SetPath(path);
+        Debug.LogWarning($"[Doll] {name}: agent is missing or not on the NavMesh", this);
+        return;
     }
+
+    agent.isStopped = false;
+
+    var filter = new NavMeshQueryFilter
+    {
+        agentTypeID = agent.agentTypeID,
+        areaMask = agent.areaMask
+    };
+
+    // Find the closest walkable point to the player
+    if (!NavMesh.SamplePosition(player.position, out NavMeshHit hit, 3f, filter))
+    {
+        Debug.LogWarning($"[Doll] No NavMesh near player at {player.position}", this);
+        return;
+    }
+
+    NavMeshPath path = new NavMeshPath();
+    if (!agent.CalculatePath(hit.position, path) || path.status == NavMeshPathStatus.PathInvalid)
+    {
+        Debug.LogWarning($"[Doll] Invalid path from {transform.position} to {hit.position}", this);
+        return;
+    }
+
+    agent.SetPath(path);   // a partial path still moves the doll as close as it can
+}
 
     // ---------------------------------------------------------------
     // Audio (same style as AutoReplayAudio)

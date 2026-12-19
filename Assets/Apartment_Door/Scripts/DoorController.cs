@@ -4,38 +4,43 @@ using TMPro;
 
 public class DoorController : MonoBehaviour
 {
-    public bool keyNeeded = false;              //Is key needed for the door
-    public bool gotKey;                  //Has the player acquired key
-    public GameObject keyGameObject;            //If player has Key,  assign it here
-    public GameObject txtToDisplay;             //Display the information about how to close/open the door
+    [Header("Key Settings")]
+    public bool keyNeeded = false;
+    public bool gotKey;
+    public GameObject keyGameObject;           // Assign the key object/prefab (its name is used if requiredKeyName is empty)
+    public string requiredKeyName = "";        // Must match HeldItem.itemName in HoldObjectRightHand
+    public HoldObjectRightHand playerHand;     // Auto-finds in scene if left empty
 
-    private bool playerInZone;                  //Check if the player is in the zone
-    private bool doorOpened;                    //Check if door is currently opened or not
+    [Header("UI")]
+    public GameObject txtToDisplay;
 
+    private bool playerInZone;
     private Animation doorAnim;
-    private BoxCollider doorCollider;           //To enable the player to go through the door if door is opened else block him
+    private BoxCollider doorCollider;
 
-    // Works with either TextMeshPro or the legacy UI Text (on the object or its children)
     private TMP_Text promptTmp;
     private Text promptLegacy;
 
-    enum DoorState
+    private enum DoorState
     {
         Closed,
         Opened,
         Jammed
     }
 
-    DoorState doorState = new DoorState();      //To check the current state of the door
+    private DoorState doorState = DoorState.Closed;
 
-    /// <summary>
-    /// Initial State of every variables
-    /// </summary>
+    private string RequiredKey => !string.IsNullOrEmpty(requiredKeyName)
+        ? requiredKeyName
+        : (keyGameObject != null ? keyGameObject.name : "Key");
+
     private void Start()
     {
-        doorOpened = false;                     //Is the door currently opened
-        playerInZone = false;                   //Player not in zone
-        doorState = DoorState.Closed;           //Starting state is door closed
+        playerInZone = false;
+        doorState = DoorState.Closed;
+
+        if (playerHand == null)
+            playerHand = FindFirstObjectByType<HoldObjectRightHand>();
 
         if (txtToDisplay != null)
         {
@@ -51,14 +56,12 @@ public class DoorController : MonoBehaviour
             Debug.LogError("DoorController: assign 'Txt To Display'", this);
         }
 
-        doorAnim = transform.parent.gameObject.GetComponent<Animation>();
-        doorCollider = transform.parent.gameObject.GetComponent<BoxCollider>();
+        doorAnim = transform.parent.GetComponent<Animation>();
+        doorCollider = transform.parent.GetComponent<BoxCollider>();
 
-        //If Key is needed and the KeyGameObject is not assigned, stop playing and throw error
-        if (keyNeeded && keyGameObject == null)
+        if (keyNeeded && string.IsNullOrEmpty(requiredKeyName) && keyGameObject == null)
         {
-            //UnityEditor.EditorApplication.isPlaying = false;
-            Debug.LogError("Assign Key GameObject");
+            Debug.LogError("DoorController: Assign Key GameObject or Required Key Name", this);
         }
     }
 
@@ -73,81 +76,81 @@ public class DoorController : MonoBehaviour
         if (txtToDisplay != null) txtToDisplay.SetActive(show);
     }
 
+    private bool IsHoldingRightKey()
+    {
+        if (playerHand == null || string.IsNullOrEmpty(playerHand.CurrentItemName))
+            return false;
+
+        return string.Equals(playerHand.CurrentItemName, RequiredKey, System.StringComparison.OrdinalIgnoreCase);
+    }
+
     private void OnTriggerEnter(Collider other)
     {
-        ShowPrompt(true);
+        if (!other.CompareTag("Player")) return; // Remove this line if your Player isn't tagged "Player"
         playerInZone = true;
+        ShowPrompt(true);
+        UpdatePrompt();
     }
 
     private void OnTriggerExit(Collider other)
     {
+        if (!other.CompareTag("Player")) return;
         playerInZone = false;
         ShowPrompt(false);
     }
 
-    private void Update()
+    private void UpdatePrompt()
     {
-        //To Check if the player is in the zone
-        if (playerInZone)
+        if (doorState == DoorState.Opened)
         {
-            if (doorState == DoorState.Opened)
-            {
-                SetPrompt("Press 'E' to Close");
-                doorCollider.enabled = false;
-            }
-            else if (doorState == DoorState.Closed || gotKey)
-            {
-                SetPrompt("Press 'E' to Open");
-                doorCollider.enabled = true;
-            }
-            else if (doorState == DoorState.Jammed)
-            {
-                SetPrompt("Needs Key");
-                doorCollider.enabled = true;
-            }
+            SetPrompt("Press 'E' to Close");
+            doorCollider.enabled = false;
+            return;
         }
 
-        if (Input.GetKeyDown(KeyCode.E) && playerInZone)
+        doorCollider.enabled = true;
+
+        if (!keyNeeded)
         {
-            doorOpened = !doorOpened;           //The toggle function of door to open/close
+            SetPrompt("Press 'E' to Open");
+        }
+        else if (IsHoldingRightKey())
+        {
+            SetPrompt($"Press 'E' to Open ({RequiredKey})");
+        }
+        else if (doorState == DoorState.Jammed)
+        {
+            SetPrompt($"Wrong key! Needs {RequiredKey}");
+        }
+        else
+        {
+            SetPrompt($"Needs {RequiredKey} (Press 'E' to Try)");
+        }
+    }
 
-            if (doorState == DoorState.Closed && !doorAnim.isPlaying)
-            {
-                if (!keyNeeded)
-                {
-                    doorAnim.Play("Door_Open");
-                    doorState = DoorState.Opened;
-                }
-                else if (keyNeeded && !gotKey)
-                {
-                    if (doorAnim.GetClip("Door_Jam") != null)
-                        doorAnim.Play("Door_Jam");
-                    doorState = DoorState.Jammed;
-                }
-            }
+    private void Update()
+    {
+        if (!playerInZone) return;
 
-            if (doorState == DoorState.Closed && gotKey && !doorAnim.isPlaying)
-            {
-                doorAnim.Play("Door_Open");
-                doorState = DoorState.Opened;
-            }
+        UpdatePrompt();
 
-            if (doorState == DoorState.Opened && !doorAnim.isPlaying)
+        if (Input.GetKeyDown(KeyCode.E) && !doorAnim.isPlaying)
+        {
+            if (doorState == DoorState.Opened)
             {
                 doorAnim.Play("Door_Close");
                 doorState = DoorState.Closed;
             }
-
-            if (doorState == DoorState.Jammed && !gotKey)
+            else if (!keyNeeded || IsHoldingRightKey())
+            {
+                doorAnim.Play("Door_Open");
+                doorState = DoorState.Opened;
+            }
+            else
             {
                 if (doorAnim.GetClip("Door_Jam") != null)
                     doorAnim.Play("Door_Jam");
                 doorState = DoorState.Jammed;
-            }
-            else if (doorState == DoorState.Jammed && gotKey && !doorAnim.isPlaying)
-            {
-                doorAnim.Play("Door_Open");
-                doorState = DoorState.Opened;
             }
         }
     }

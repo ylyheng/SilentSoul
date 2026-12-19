@@ -20,6 +20,7 @@ public class InventoryUI : MonoBehaviour
 
     [Header("Look")]
     [SerializeField] private Color slotColor = new Color(0f, 0f, 0f, 0.55f);
+    [SerializeField] private Color selectedSlotColor = new Color(0.65f, 0.5f, 0.1f, 0.9f);
     [SerializeField] private Color textColor = Color.white;
     [SerializeField] private float nameFontSize = 20f;
     [SerializeField] private float countFontSize = 28f;
@@ -73,17 +74,24 @@ public class InventoryUI : MonoBehaviour
 
         if (inventory == null) return;
 
-        foreach (var item in inventory.Items)
-            CreateSlot(item.Key, item.Value);
+        foreach (string itemName in inventory.ItemOrder)
+            CreateSlot(itemName, inventory.GetCount(itemName), itemName == inventory.SelectedItemName);
     }
 
-    private void CreateSlot(string itemName, int count)
+    private void CreateSlot(string itemName, int count, bool isSelected)
     {
         // Background
         GameObject slot = new GameObject("Slot_" + itemName, typeof(RectTransform), typeof(Image));
         slot.transform.SetParent(transform, false);
         ((RectTransform)slot.transform).sizeDelta = slotSize;
-        slot.GetComponent<Image>().color = slotColor;
+        Image background = slot.GetComponent<Image>();
+        background.color = isSelected ? selectedSlotColor : slotColor;
+        if (isSelected)
+        {
+            Outline outline = slot.AddComponent<Outline>();
+            outline.effectColor = Color.yellow;
+            outline.effectDistance = new Vector2(3f, 3f);
+        }
 
         // Text: item name on top, count underneath
         GameObject textObj = new GameObject("Label", typeof(RectTransform));

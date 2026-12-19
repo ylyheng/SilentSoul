@@ -22,6 +22,9 @@ public class HoldObjectRightHand : MonoBehaviour
         public Vector3 scale = Vector3.one;
     }
 
+    public string CurrentItemName => currentItemName;
+    public GameObject CurrentObject => currentObject;
+
     [Header("References")]
     [SerializeField] private Inventory inventory;   // drag the Player here (auto-finds if empty)
     [SerializeField] AutoReplayAudio soundManager;
@@ -32,6 +35,9 @@ public class HoldObjectRightHand : MonoBehaviour
 
     private GameObject currentObject;
     private string currentItemName;
+    private GameManager gameManager;
+    private bool isChasing;
+    private bool chaseStateInitialized;
 
     void Awake()
     {
@@ -41,73 +47,103 @@ public class HoldObjectRightHand : MonoBehaviour
     void OnEnable()
     {
         if (inventory == null) return;
+        inventory.OnSelectedItemChanged += HandleSelectedItemChanged;
+        inventory.OnChanged += HandleInventoryChanged;
         inventory.OnItemAdded += HandleItemAdded;
-        inventory.OnItemRemoved += HandleItemRemoved;
+        gameManager = GameManager.Instance;
+        if (gameManager != null)
+            gameManager.OnPocketInserted += HandlePocketInserted;
+
+        HandleSelectedItemChanged(inventory.SelectedItemName);
+        RefreshChaseState();
     }
 
     void OnDisable()
     {
-        if (inventory == null) return;
-        inventory.OnItemAdded -= HandleItemAdded;
-        inventory.OnItemRemoved -= HandleItemRemoved;
+        if (inventory != null)
+        {
+            inventory.OnSelectedItemChanged -= HandleSelectedItemChanged;
+            inventory.OnChanged -= HandleInventoryChanged;
+            inventory.OnItemAdded -= HandleItemAdded;
+        }
+
+        if (gameManager != null)
+            gameManager.OnPocketInserted -= HandlePocketInserted;
     }
 
-    // Picked something up: hold it
-    private void HandleItemAdded(string itemName, int amount)
+    void Update()
     {
+        if (inventory != null && Input.GetKeyDown(KeyCode.R))
+            inventory.CycleSelectedItem();
+    }
+
+    private void HandleSelectedItemChanged(string itemName)
+    {
+        if (string.IsNullOrEmpty(itemName))
+        {
+            Release();
+            return;
+        }
+
         Hold(itemName);
     }
 
-    // Used something: if we ran out of what's in hand, clear it (or show another item)
-    private void HandleItemRemoved(string itemName, int amount)
+    private void HandleInventoryChanged()
     {
-        if (itemName != currentItemName) return;
-        if (inventory.Has(itemName)) return;   // still have more, keep holding
+        RefreshChaseState();
+    }
 
-        Release();
+    private void HandlePocketInserted(GameManager.PocketLevel level)
+    {
+        RefreshChaseState();
+    }
 
-        // Fall back to any other item we carry that has a hand model
-        foreach (var kv in inventory.Items)
+    private void HandleItemAdded(string itemName, int amount)
+    {
+        if (itemName != "Orb" && itemName != "Cube" && itemName != "Stone") return;
+        HeldItem entry = FindEntry(itemName);
+        if (entry == null || entry.prefab == null) return;
+        if (gameManager == null || gameManager.insertedPockets < 1 || enemySpawner == null) return;
+
+        enemySpawner.SpawnForLevel(gameManager.insertedPockets >= 2 ? 3 : 2);
+        if (isChasing) DollChaser.SetAllChasing(true);
+    }
+
+    private void RefreshChaseState()
+    {
+        bool shouldChase = false;
+        if (inventory != null && gameManager != null && gameManager.insertedPockets >= 1)
         {
-            if (FindEntry(kv.Key) != null)
+            foreach (var item in inventory.Items)
             {
-                Hold(kv.Key);
-                break;
+                if (item.Value > 0 && item.Key != "GoldenKey")
+                {
+                    shouldChase = true;
+                    break;
+                }
             }
         }
+
+        if (chaseStateInitialized && shouldChase == isChasing) return;
+
+        bool wasInitialized = chaseStateInitialized;
+        isChasing = shouldChase;
+        chaseStateInitialized = true;
+        DollChaser.SetAllChasing(isChasing);
+        if (soundManager && (isChasing || wasInitialized))
+            soundManager.Play(isChasing ? "chassing" : "default");
     }
 
     public void Hold(string itemName)
     {
         HeldItem entry = FindEntry(itemName);
-        if (entry == null || entry.prefab == null) return;   // no hand model for this item
+        if (entry == null || entry.prefab == null)
+        {
+            Release();
+            return;
+        }
 
         Release();
-
-        // check the current level and whether player hold atifact than enable chassing
-        GameManager manager = GameManager.Instance;
-        if (manager != null && manager.insertedPockets >= 1)
-        {
-            if (itemName == "Orb" || itemName == "Cube" || itemName == "Stone")
-            {
-                if(enemySpawner != null)
-                {
-                    // count from 0
-                    if(manager.insertedPockets >= 2)
-                        {
-                            enemySpawner.SpawnForLevel(3);
-                        }
-                        else enemySpawner.SpawnForLevel(2);
-                }
-
-                
-
-                DollChaser.SetAllChasing(true);
-
-                if (soundManager)soundManager.Play("chassing");
-                
-            }
-        }
 
         currentObject = Instantiate(entry.prefab, transform);
         currentObject.transform.localScale = entry.scale;
@@ -123,9 +159,6 @@ public class HoldObjectRightHand : MonoBehaviour
         if (currentObject != null) Destroy(currentObject);
         currentObject = null;
         currentItemName = null;
-
-        DollChaser.SetAllChasing(false);
-        if (soundManager)soundManager.Play("default");
     }
 
     private HeldItem FindEntry(string itemName)

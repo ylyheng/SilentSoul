@@ -67,5 +67,5 @@
         "*.sln": "*.csproj",
         "*.slnx": "*.csproj"
     },
-    "dotnet.defaultSolution": "finalGameProject-merge-recovery.slnx"
+    "dotnet.defaultSolution": "finalGameProject.slnx"
 }

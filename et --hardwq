@@ -1,0 +1,31 @@
+[33m26d97d2[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mmain[m[33m)[m HEAD@{0}: pull: Merge made by the 'ort' strategy.
+[33m9239e74[m HEAD@{1}: commit: save room
+[33mb4a3a61[m HEAD@{2}: commit: save room
+[33mde09d94[m HEAD@{3}: commit (merge): save
+[33m929ec95[m HEAD@{4}: reset: moving to HEAD
+[33m929ec95[m HEAD@{5}: commit: add key & locker
+[33m5754149[m HEAD@{6}: commit: save updated room
+[33mc286b8c[m HEAD@{7}: pull: Fast-forward
+[33m9bb3d2e[m HEAD@{8}: commit: add sky
+[33ma01d335[m HEAD@{9}: commit (merge): make doll work again
+[33m831bb80[m HEAD@{10}: pull: Merge made by the 'ort' strategy.
+[33m586195b[m HEAD@{11}: commit: save before
+[33m94a1af3[m HEAD@{12}: commit: a little decorat
+[33m497fe90[m HEAD@{13}: reset: moving to 497fe90
+[33mfb61d93[m HEAD@{14}: reset: moving to HEAD^
+[33m497fe90[m HEAD@{15}: commit: fix missing object
+[33mfb61d93[m HEAD@{16}: reset: moving to HEAD@{6}
+[33m462e19b[m[33m ([m[1;32mbackup-before-undo[m[33m)[m HEAD@{17}: reset: moving to 462e19bbdd8f6a6db3ebaa333f72eee339bfec64
+[33m462e19b[m[33m ([m[1;32mbackup-before-undo[m[33m)[m HEAD@{18}: commit: save
+[33m133b7a2[m[33m ([m[1;31morigin/backup/main-before-replace[m[33m)[m HEAD@{19}: commit: update
+[33mebd0067[m HEAD@{20}: reset: moving to ebd00671b904940fee34ab6bed81dd8cd00869e6
+[33mebd0067[m HEAD@{21}: commit: save
+[33m242de6b[m HEAD@{22}: pull: Fast-forward
+[33mfb61d93[m HEAD@{23}: commit: carpet
+[33m44a4f6b[m HEAD@{24}: commit: add laddar, and character falling
+[33m23ad1fc[m HEAD@{25}: pull: Fast-forward
+[33mdf924fd[m HEAD@{26}: commit: ui v1
+[33me8ca7f1[m HEAD@{27}: commit (merge): add canva
+[33mbc10a11[m HEAD@{28}: commit: add enemy
+[33m0a36f5b[m HEAD@{29}: commit: add house design
+[33m6917daf[m HEAD@{30}: clone: from https://github.com/ylyheng/Game-MidProject.git

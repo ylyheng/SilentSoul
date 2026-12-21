@@ -2,9 +2,7 @@ using UnityEngine;
 using UnityEngine.Events;
 
 /// <summary>
-/// A pickable object. Put on the Orb (needs a Collider, trigger or not).
-/// For now it just prints what was picked up and removes the object.
-/// Later: replace the Debug.Log with inventory.Add(itemName).
+/// A pickable object that adds its item to the inventory.
 /// </summary>
 public class PickupItem : Interactable
 {
@@ -33,10 +31,13 @@ public class PickupItem : Interactable
         Inventory inventory = interactor.GetComponent<Inventory>();
         if (inventory == null) inventory = FindFirstObjectByType<Inventory>();
 
-        // currently not allowing player to stock 2 obj at the same time
-        if (inventory == null || inventory.items.Count > 0) return;
+        if (inventory == null)
+        {
+            Debug.LogWarning("[PickupItem] No Inventory found; cannot pick up " + itemName, this);
+            return;
+        }
 
-        if(!inventory.Add(itemName, amount)) return;
+        if (!inventory.Add(itemName, amount)) return;
 
         // Only play the sound if the pickup actually succeeded
         if (pickupSound != null)

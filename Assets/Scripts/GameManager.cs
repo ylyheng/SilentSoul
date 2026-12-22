@@ -10,6 +10,7 @@ public class GameManager : MonoBehaviour
 
     [Header("State")]
     [SerializeField] private int totalPockets = 3;
+    [SerializeField] private DoorController finalDoor;
 
     [SerializeField] private KeyCode interactKey = KeyCode.R;
     
@@ -31,6 +32,8 @@ public class GameManager : MonoBehaviour
 
     void Update()
     {
+        TryCompleteGame();
+
         if (isCompleted && Input.GetKeyDown(interactKey))
         {
             ReloadScene();
@@ -47,6 +50,12 @@ public class GameManager : MonoBehaviour
         Instance = this;
     }
 
+    private void Start()
+    {
+        if (finalDoor == null)
+            Debug.LogError("GameManager: Assign the final door to check the win condition.", this);
+    }
+
     // 3. Update the method to accept the level
     public void PocketInserted(PocketLevel level)
     {
@@ -58,11 +67,16 @@ public class GameManager : MonoBehaviour
 
         OnPocketInserted?.Invoke(level);
 
-        if (insertedPockets >= totalPockets)
-        {
-            isCompleted = true;
-            OnGameCompleted?.Invoke();
-        }
+        TryCompleteGame();
+    }
+
+    private void TryCompleteGame()
+    {
+        if (isCompleted || insertedPockets < totalPockets || finalDoor == null || !finalDoor.IsUnlocked)
+            return;
+
+        isCompleted = true;
+        OnGameCompleted?.Invoke();
     }
 
     public void ReloadScene()

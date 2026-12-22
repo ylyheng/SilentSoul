@@ -38,6 +38,7 @@ public class HoldObjectRightHand : MonoBehaviour
     private GameManager gameManager;
     private bool isChasing;
     private bool chaseStateInitialized;
+    private int lastSpawnedLevel;
 
     void Awake()
     {
@@ -49,13 +50,11 @@ public class HoldObjectRightHand : MonoBehaviour
         if (inventory == null) return;
         inventory.OnSelectedItemChanged += HandleSelectedItemChanged;
         inventory.OnChanged += HandleInventoryChanged;
-        inventory.OnItemAdded += HandleItemAdded;
         gameManager = GameManager.Instance;
         if (gameManager != null)
             gameManager.OnPocketInserted += HandlePocketInserted;
 
         HandleSelectedItemChanged(inventory.SelectedItemName);
-        RefreshChaseState();
     }
 
     void OnDisable()
@@ -64,7 +63,6 @@ public class HoldObjectRightHand : MonoBehaviour
         {
             inventory.OnSelectedItemChanged -= HandleSelectedItemChanged;
             inventory.OnChanged -= HandleInventoryChanged;
-            inventory.OnItemAdded -= HandleItemAdded;
         }
 
         if (gameManager != null)
@@ -82,47 +80,32 @@ public class HoldObjectRightHand : MonoBehaviour
         if (string.IsNullOrEmpty(itemName))
         {
             Release();
+            RefreshChaseState();
             return;
         }
 
         Hold(itemName);
+        RefreshChaseState();
+        UpdateDollSpawn();
     }
 
     private void HandleInventoryChanged()
     {
         RefreshChaseState();
+        UpdateDollSpawn();
     }
 
     private void HandlePocketInserted(GameManager.PocketLevel level)
     {
         RefreshChaseState();
-    }
-
-    private void HandleItemAdded(string itemName, int amount)
-    {
-        if (itemName != "Orb" && itemName != "Cube" && itemName != "Stone") return;
-        HeldItem entry = FindEntry(itemName);
-        if (entry == null || entry.prefab == null) return;
-        if (gameManager == null || gameManager.insertedPockets < 1 || enemySpawner == null) return;
-
-        enemySpawner.SpawnForLevel(gameManager.insertedPockets >= 2 ? 3 : 2);
-        if (isChasing) DollChaser.SetAllChasing(true);
+        UpdateDollSpawn();
     }
 
     private void RefreshChaseState()
     {
-        bool shouldChase = false;
-        if (inventory != null && gameManager != null && gameManager.insertedPockets >= 1)
-        {
-            foreach (var item in inventory.Items)
-            {
-                if (item.Value > 0 && item.Key != "GoldenKey")
-                {
-                    shouldChase = true;
-                    break;
-                }
-            }
-        }
+        bool shouldChase = HasArtifactInInventory()
+            && gameManager != null
+            && gameManager.insertedPockets >= 2;
 
         if (chaseStateInitialized && shouldChase == isChasing) return;
 
@@ -132,6 +115,38 @@ public class HoldObjectRightHand : MonoBehaviour
         DollChaser.SetAllChasing(isChasing);
         if (soundManager && (isChasing || wasInitialized))
             soundManager.Play(isChasing ? "chassing" : "default");
+    }
+
+    private void UpdateDollSpawn()
+    {
+        if (!HasArtifactInInventory() || gameManager == null || enemySpawner == null)
+            return;
+
+        int insertedPockets = gameManager.insertedPockets;
+        if (insertedPockets < 2) return;
+
+        int level = insertedPockets >= 3 ? 3 : 2;
+        if (level == lastSpawnedLevel) return;
+
+        enemySpawner.SpawnForLevel(level);
+        lastSpawnedLevel = level;
+        DollChaser.SetAllChasing(isChasing);
+    }
+
+    private static bool IsArtifact(string itemName)
+    {
+        return itemName == "Orb" || itemName == "Cube" || itemName == "Stone";
+    }
+
+    private bool HasArtifactInInventory()
+    {
+        if (inventory == null) return false;
+
+        foreach (var item in inventory.Items)
+            if (item.Value > 0 && IsArtifact(item.Key))
+                return true;
+
+        return false;
     }
 
     public void Hold(string itemName)

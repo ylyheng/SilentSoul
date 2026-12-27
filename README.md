@@ -1,9 +1,10 @@
 # Silent Soul
 
-Silent Soul is a first-person horror obstacle game built in **Unity 6**. Explore a dark environment, collect three artifacts, and place each one in its matching altar before the haunted dolls catch you.
+**Silent Soul** is a first-person horror exploration game built with **Unity 6**. Explore a dark environment, collect artifacts, place them in their matching pockets, and escape the haunted dolls.
 
-**Course:** Fundamentals of Game Development  
-**Institution:** Cambodia Academy of Digital Technology (CADT)  
+**Course:** Fundamentals of Game Development
+**Institution:** Cambodia Academy of Digital Technology (CADT)
+
 ## Project Information
 
 | Item | Details |
@@ -13,96 +14,130 @@ Silent Soul is a first-person horror obstacle game built in **Unity 6**. Explore
 | Editor version | `6000.3.8f1` |
 | Language | C# |
 | Platform | Windows |
-| Main scene | `Assets/Scenes/Main.unity` |
+| Render pipeline | Universal Render Pipeline (URP) |
+| Main gameplay scene | `Assets/Scenes/Main.unity` |
+| Main menu scene | `Assets/Scenes/MainMenu.unity` |
 | Repository | [ylyheng/SilentSoul](https://github.com/ylyheng/SilentSoul) |
 
 ## Gameplay
 
-- Explore the environment with a lighter.
-- Find and collect three artifacts.
-- Insert each artifact into its matching altar.
-- Fill all three altars to complete the game.
-- Haunted dolls activate as you progress and use a Weeping Angel-style mechanic:
-  - Dolls stop while they are visible to the player.
-  - Dolls move toward the player when not seen.
-  - Dolls catch and reload the scene if they get close enough.
+1. Use the handheld lighter to explore the environment.
+2. Search for and collect the three artifacts.
+3. Carry the artifacts to their matching pockets and insert them.
+4. After the required pockets are filled, reach the final-door and void objective to escape.
+5. Avoid the haunted dolls when they become active.
 
-The enemy count increases as the game advances: no dolls in Level 1, two dolls in Level 2, and three dolls in Level 3.
+### Haunted Doll System
+
+The dolls use a “Weeping Angel” mechanic:
+
+- A doll stops moving when it is visible to the player.
+- A doll moves toward the player when it is no longer visible.
+- Two dolls are spawned after the second artifact is inserted.
+- Three dolls are spawned after the third artifact is inserted.
+- If a doll reaches the player, the game loads the lost-game menu.
 
 ## Controls
 
-| Key | Action |
+| Input | Action |
 | --- | --- |
 | `W`, `A`, `S`, `D` | Move |
-| `Mouse` | Look |
-| `Left Shift` | Run |
-| `Left Ctrl` | Crouch |
-| `F` | Toggle lighter |
-| `E` | Interact, collect, or insert an artifact |
-| `Esc` | Unlock the cursor |
-| `Left Click` | Lock the cursor |
+| Mouse | Look around |
+| `Left Shift` / `Right Shift` | Run |
+| `Left Ctrl` | Crouch while held |
+| `F` | Toggle the handheld lighter |
+| `E` | Interact with, collect, or insert an artifact |
+| `R` | Cycle through collected items |
+| `Esc` | Release the mouse cursor |
+| Left click | Lock the mouse cursor |
 
 ## Installation
 
-### Download the Windows build
+### Run the Windows build
 
-1. Download [Silent Soul v1.0](https://github.com/ylyheng/SilentSoul/releases).
-2. Extract the downloaded archive.
-3. Run `.exe` from the extracted folder.
-4. Keep the executable with all generated folders and files.
+1. Open the [GitHub Releases page](https://github.com/ylyheng/SilentSoul/releases).
+2. Download the latest Silent Soul Windows archive.
+3. Extract the entire archive to a folder.
+4. Run the `.exe` file inside the extracted folder.
+5. Keep the executable with its generated data folders and files.
 
-### Open in Unity
+### Open and run the project in Unity
 
-Requirements:
+#### Requirements
 
-- Unity Hub
+- Windows 10 or later
+- [Unity Hub](https://unity.com/download)
 - Unity Editor `6000.3.8f1`
 - Git
 
-Clone and open the project:
+#### Setup
+
+Clone the repository:
 
 ```bash
 git clone https://github.com/ylyheng/SilentSoul.git
+cd SilentSoul
 ```
 
-1. In Unity Hub, select **Add** > **Add project from disk**.
-2. Choose the cloned `SilentSoul` folder.
-3. Open `Assets/Scenes/Main.unity`.
-4. Press **Play**.
+Then:
+
+1. Open Unity Hub.
+2. Select **Add** > **Add project from disk**.
+3. Choose the cloned `SilentSoul` folder.
+4. Open the project with Unity Editor `6000.3.8f1`.
+5. Wait for Unity to restore and import packages.
+6. Open `Assets/Scenes/MainMenu.unity`.
+7. Press **Play** in the Unity Editor.
+
+To test the gameplay scene directly, open `Assets/Scenes/Main.unity` and press **Play**.
+
+## Build for Windows
+
+1. In Unity, open **File** > **Build Profiles**.
+2. Select **Windows** as the target platform.
+3. Confirm that the scenes in **Project Settings** > **Editor Build Settings** include:
+   - `Assets/Scenes/Main.unity`
+   - `Assets/Scenes/MainMenu.unity`
+   - `Assets/Scenes/EndingCutScene.unity`
+   - `Assets/Scenes/LostMenu.unity`
+   - `Assets/Scenes/EndCreditScene.unity`
+4. Select **Build** or **Build and Run**.
+5. Choose an output folder and run the generated executable.
 
 ## Project Structure
 
 ```text
 Assets/
-├── Scenes/         Main menu, gameplay, lost menu, and recovery scenes
+├── Scenes/             Menus, gameplay, cutscene, and result scenes
 ├── Scripts/
-│   ├── Core/       Game state
-│   ├── Enemy/      Doll AI and spawning
-│   ├── Environment/Lighting effects
-│   ├── Inventory/  Inventory and UI
-│   ├── Items/      Interactions and artifacts
-│   ├── Player/     Movement and camera
-│   └── UI/         Menus and end credits
-├── Resources/      Models and game assets
-└── Prefabs/        Reusable game objects
+│   ├── Core/           Shared game state
+│   ├── Enemy/          Doll AI and spawning
+│   ├── Environment/    Flickering lights and atmosphere
+│   ├── Inventory/      Inventory and item UI
+│   ├── Items/          Interactions and collectibles
+│   ├── Player/         Movement, camera, and interaction
+│   ├── UI/             Menus and end credits
+│   └── manager/        Scene transitions
+├── Prefabs/            Reusable gameplay objects
+├── Resources/          Models and supporting assets
+└── Audio/              Music, sound effects, and cutscenes
 Packages/
 ProjectSettings/
 ```
 
-Key systems include Rigidbody player movement, raycast interactions, NavMesh doll navigation, TextMesh Pro UI, and a UGUI-based menu and credits system.
+Key systems include Rigidbody character movement, raycast-based interaction, NavMesh navigation, TextMesh Pro, UGUI menus, and inventory events.
 
-## Team
+## Scene Flow
 
-| Name | Responsibility |
-| --- | --- |
-| San Chanthai | Player controls and lighting |
-| Y Lyheng | Map design and UI |
-| Sopheap Souchhy | Map and level design |
-| THAL Sotarith | Game logic and README |
-
-Lecturer: **Va Hongly**  
-Teaching assistant: **Lim Chanvina**
+```text
+MainMenu
+  └── Main
+       ├── EndingCutScene
+       │    └── EndCreditScene
+       └── LostMenu
+            ├── Try Again -> Main
+            └── Main Menu -> MainMenu
 
 ## License
 
-This project is for educational purposes as part of the Fundamentals of Game Development course at the Cambodia Academy of Digital Technology (CADT).
+This project was created for educational purposes as part of the Fundamentals of Game Development course at the Cambodia Academy of Digital Technology (CADT).

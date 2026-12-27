@@ -1,11 +1,19 @@
 using System.Collections;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
 public class EndCreditsController : MonoBehaviour
 {
-    [Header("reference")]
-    [SerializeField] AutoReplayAudio soundManager;
+    [Header("Audio")]
+    [Tooltip("If true, the credits audio plays once on Awake.")]
+    [SerializeField] private bool playAudio = true;
+
+    [Tooltip("Drag the audio clip asset here.")]
+    [SerializeField] private AudioClip creditsClip;
+
+    [Tooltip("Optional. If left empty, an AudioSource is added automatically to this GameObject.")]
+    [SerializeField] private AudioSource audioSource;
 
     [Header("UI")]
     [SerializeField] private GameObject creditsPanel;
@@ -35,6 +43,17 @@ public class EndCreditsController : MonoBehaviour
 
         if (creditsPanel != null && creditsPanel.activeSelf)
             creditsPanel.SetActive(false);
+
+        // Play the credits audio once, on Awake, if enabled and a clip is assigned.
+        if (playAudio && creditsClip != null)
+        {
+            if (audioSource == null)
+                audioSource = gameObject.AddComponent<AudioSource>();
+            
+            audioSource.PlayOneShot(creditsClip, 0.7f);
+        }
+
+        StartCredits();
     }
 
     private void OnEnable()
@@ -51,8 +70,6 @@ public class EndCreditsController : MonoBehaviour
 
     private void StartCredits()
     {
-        if(soundManager)soundManager.Play("ending");
-        
         if (creditsRoutine != null) return;
         creditsRoutine = StartCoroutine(PlayCredits());
     }
@@ -62,6 +79,14 @@ public class EndCreditsController : MonoBehaviour
         if (creditsPanel == null || canvasGroup == null || creditsContent == null)
         {
             Debug.LogError("EndCreditsController: missing references.");
+            creditsRoutine = null;
+            yield break;
+        }
+
+        RectTransform viewport = creditsContent.parent as RectTransform;
+        if (viewport == null)
+        {
+            Debug.LogError("EndCreditsController: credits content must be a child of a RectTransform viewport.");
             creditsRoutine = null;
             yield break;
         }
@@ -79,17 +104,48 @@ public class EndCreditsController : MonoBehaviour
         // in the inspector unless a layout group is actively driving it.
         creditsPanel.SetActive(true);
 
-        // Force a layout rebuild so rect.height is valid on this frame.
+        // Force a layout rebuild before measuring the full content bounds.
         LayoutRebuilder.ForceRebuildLayoutImmediate(creditsContent);
+
+        TMP_Text creditsText = creditsContent.GetComponentInChildren<TMP_Text>(true);
+        if (creditsText == null)
+        {
+            Debug.LogError("EndCreditsController: no TextMeshPro component found under credits content.");
+            creditsRoutine = null;
+            yield break;
+        }
+
+        creditsText.ForceMeshUpdate();
+        float textMinY = float.PositiveInfinity;
+        float textMaxY = float.NegativeInfinity;
+        TMP_TextInfo textInfo = creditsText.textInfo;
+        for (int i = 0; i < textInfo.characterCount; i++)
+        {
+            TMP_CharacterInfo character = textInfo.characterInfo[i];
+            if (!character.isVisible) continue;
+
+            Vector3 bottom = viewport.InverseTransformPoint(creditsText.transform.TransformPoint(character.bottomLeft));
+            Vector3 top = viewport.InverseTransformPoint(creditsText.transform.TransformPoint(character.topRight));
+            textMinY = Mathf.Min(textMinY, bottom.y, top.y);
+            textMaxY = Mathf.Max(textMaxY, bottom.y, top.y);
+        }
+
+        if (float.IsInfinity(textMinY) || float.IsInfinity(textMaxY))
+        {
+            Debug.LogError("EndCreditsController: credits text contains no visible characters.");
+            creditsRoutine = null;
+            yield break;
+        }
+
+        float initialY = creditsContent.anchoredPosition.y;
+        float startY = initialY + viewport.rect.yMin - textMaxY - 1f;
+        float endY = initialY + viewport.rect.yMax - textMinY + 1f;
 
         // --- Preserve the horizontal position you set in the inspector ---
         // We capture X *after* the layout rebuild so we get the settled
         // value even if a layout group nudged it. Y is animated by the
         // scroll, so it is not captured here.
         inspectorX = creditsContent.anchoredPosition.x;
-
-        float startY = -Screen.height;
-        float endY   = creditsContent.rect.height + Screen.height;
 
         // Park content at the start position, keeping the inspector X.
         creditsContent.anchoredPosition = new Vector2(inspectorX, startY);

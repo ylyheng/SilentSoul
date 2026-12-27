@@ -1,25 +1,34 @@
 using System;
-using System.Collections.Generic;
+using System.Collections;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
 public class GameManager : MonoBehaviour
 {
     public static GameManager Instance { get; private set; }
-    
 
     [Header("State")]
     [SerializeField] private int totalPockets = 3;
     [SerializeField] private DoorController finalDoor;
 
-    [SerializeField] private KeyCode interactKey = KeyCode.R;
-    
+    [Header("Void Fall (win trigger)")]
+    [Tooltip("Drag the player's Transform here.")]
+    [SerializeField] private Transform player;
+
+    [Tooltip("Player Y at or below this value counts as fallen into the void.")]
+    [SerializeField] private float voidYThreshold = -20f;
+
+    [Header("Ending")]
+    [Tooltip("Seconds to wait after falling into the void before loading the ending scene.")]
+    [SerializeField] private float loadDelay = 1.5f;
+
+    [SerializeField] private string endingSceneName = "EndingCutScene";
+
     public int insertedPockets = 0;
     public event Action OnGameCompleted;
 
     private bool isCompleted = false;
 
-    // 1. Define an enum for the pocket levels
     public enum PocketLevel
     {
         LevelOne = 1,
@@ -27,18 +36,7 @@ public class GameManager : MonoBehaviour
         LevelThree = 3
     }
 
-    // 2. Single event that passes WHICH level was inserted
     public event Action<PocketLevel> OnPocketInserted;
-
-    void Update()
-    {
-        TryCompleteGame();
-
-        if (isCompleted && Input.GetKeyDown(interactKey))
-        {
-            ReloadScene();
-        }
-    }
 
     void Awake()
     {
@@ -53,36 +51,57 @@ public class GameManager : MonoBehaviour
     private void Start()
     {
         if (finalDoor == null)
-            Debug.LogError("GameManager: Assign the final door to check the win condition.", this);
+            Debug.LogError("GameManager: Assign the final door.", this);
+        if (player == null)
+            Debug.LogError("GameManager: Assign the player Transform.", this);
     }
 
-    // 3. Update the method to accept the level
+    void Update()
+    {
+        TryCompleteGame();
+    }
+
     public void PocketInserted(PocketLevel level)
     {
         if (isCompleted) return;
 
         insertedPockets++;
-
         Debug.Log($"Pocket inserted: {level} ({insertedPockets}/{totalPockets})");
 
         OnPocketInserted?.Invoke(level);
-
         TryCompleteGame();
     }
 
     private void TryCompleteGame()
     {
-        if (isCompleted || insertedPockets < totalPockets || finalDoor == null || !finalDoor.IsUnlocked)
-            return;
+        // Must be unfinished
+        if (isCompleted) return;
 
+        // All pockets inserted
+        if (insertedPockets < totalPockets) return;
+
+        // Door unlocked
+        if (finalDoor == null || !finalDoor.IsUnlocked) return;
+
+        // Player has fallen into the void
+        if (player == null || player.position.y > voidYThreshold) return;
+
+        // All three conditions met — WIN
         isCompleted = true;
         OnGameCompleted?.Invoke();
+
+        StartCoroutine(LoadEndingAfterDelay());
+    }
+
+    private IEnumerator LoadEndingAfterDelay()
+    {
+        yield return new WaitForSecondsRealtime(loadDelay);
+        ReloadScene();
     }
 
     public void ReloadScene()
     {
-        Debug.Log("reloaded scene");
-        SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+        Debug.Log("Loading ending scene");
+        SceneManager.LoadScene(endingSceneName);
     }
-
 }

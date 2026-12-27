@@ -26,7 +26,7 @@ public class ItemPocket : Interactable
     public string ItemName => itemName;
     public int Amount => amount;
 
-    public override string Prompt => "Required " + itemName;
+    public override string Prompt => "Needs " + itemName;
 
     public override void Interact(PlayerInteractor interactor)
     {
